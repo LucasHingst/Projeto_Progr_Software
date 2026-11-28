@@ -13,6 +13,11 @@ if (databasePath !== ":memory:") {
 export const db = new Database(databasePath);
 
 db.exec(`
+  DROP TRIGGER IF EXISTS trg_stickers_status_insert;
+  DROP TRIGGER IF EXISTS trg_stickers_status_update;
+`);
+
+db.exec(`
   PRAGMA foreign_keys = ON;
   PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = 5000;
