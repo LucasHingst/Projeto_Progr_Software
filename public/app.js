@@ -526,7 +526,6 @@ content.addEventListener("click", async (event) => {
     const result = await runTask(() => api(`/sticker/${button.dataset.deleteSticker}`, { method: "DELETE" }), "Sticker removido da biblioteca.");
     if (result) renderLibrary();
   }
- });
 });
 
 $("#login-form").addEventListener("submit", async (event) => {
