@@ -164,60 +164,6 @@ async function renderExplore() {
   `;
 }
 
-function stickerCard(sticker) {
-  const status = String(sticker.status || "APROVADO").toLowerCase();
-  const statusLabel = status === "aprovado" ? "Aprovado" : status === "rejeitado" ? "Rejeitado" : status === "pendente" ? "Pendente" : status;
-  const isOwner = Number(sticker.uploader_id) === Number(state.user.id);
-  return `
-    <article class="sticker-card">
-      <div class="sticker-thumb"><img src="${escapeHTML(sticker.imagem)}" alt="${escapeHTML(sticker.nome)}" loading="lazy"></div>
-      <h3>${escapeHTML(sticker.nome)}</h3>
-      <p>${escapeHTML(sticker.categoria)}</p>
-      <span class="status-pill ${escapeHTML(status)}">${escapeHTML(statusLabel)}</span>
-      ${isOwner ? `<div class="card-actions">
-        ${status !== "aprovado" ? `<button class="button button-quiet button-small" data-check-moderation="${sticker.id}">Ver análise</button>` : ""}
-        <button class="button button-quiet button-small" data-edit-sticker="${sticker.id}" data-name="${escapeHTML(sticker.nome)}" data-category="${escapeHTML(sticker.categoria)}">Editar</button>
-        <button class="button button-danger button-small" data-delete-sticker="${sticker.id}">Excluir</button>
-      </div>` : ""}
-    </article>`;
-}
-
-async function renderLibrary() {
-  const query = new URLSearchParams();
-  if (state.librarySearch) query.set("q", state.librarySearch);
-  if (state.libraryCategory) query.set("categoria", state.libraryCategory);
-  const [stickers, allStickers] = await Promise.all([
-    runTask(() => api(`/sticker?${query.toString()}`)),
-    runTask(() => api("/sticker"))
-  ]);
-  if (!stickers || !allStickers) return;
-  const ownPending = stickers.filter((sticker) => Number(sticker.uploader_id) === Number(state.user.id) && sticker.status !== "APROVADO");
-  const available = stickers.filter((sticker) => sticker.status === "APROVADO");
-  const categories = [...new Set(allStickers.map((sticker) => sticker.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  content.innerHTML = `
-    <div class="page-heading"><div><p class="eyebrow">BIBLIOTECA VISUAL</p><h1>Stickers</h1><p>Pesquise, filtre por categoria e envie novos elementos para análise.</p></div></div>
-    <section class="form-card" style="margin-bottom:22px">
-      <h2 class="section-title">Enviar sticker para aprovação</h2>
-      <form id="upload-sticker-form" class="form-grid">
-        <label>Nome<input name="nome" required maxlength="80" placeholder="Ex.: Flor azul"></label>
-        <label>Categoria<input name="categoria" required maxlength="50" placeholder="Ex.: Natureza"></label>
-        <label class="full">Imagem (PNG, JPG ou WEBP, até 2 MB)<input name="imagem" type="file" accept="image/png,image/jpeg,image/webp" required></label>
-        <div class="full"><button class="button button-primary" type="submit">Enviar para análise</button></div>
-      </form>
-      <p class="form-hint" style="margin-top:10px">O sticker ficará pendente até a integração de moderação emitir uma decisão válida ou uma pessoa administradora revisar.</p>
-    </section>
-    <div class="page-heading" style="align-items:center"><div><h2 class="section-title">Biblioteca aprovada</h2></div>
-      <form id="library-search-form" class="toolbar-search">
-        <input name="q" placeholder="Buscar nome" value="${escapeHTML(state.librarySearch)}">
-        <select name="categoria" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option>${categories.map((category) => `<option value="${escapeHTML(category)}" ${category === state.libraryCategory ? "selected" : ""}>${escapeHTML(category)}</option>`).join("")}</select>
-        <button class="button button-secondary" type="submit">Filtrar</button>
-      </form>
-    </div>
-    ${available.length ? `<div class="sticker-grid">${available.map(stickerCard).join("")}</div>` : emptyState("Nenhum sticker encontrado", "Tente outra busca ou envie um sticker para análise.")}
-    ${ownPending.length ? `<h2 class="section-title" style="margin-top:28px">Seus envios em análise</h2><div class="sticker-grid">${ownPending.map(stickerCard).join("")}</div>` : ""}
-  `;
-}
-
 async function renderCollections() {
   const collections = await runTask(() => api("/collection"));
   if (!collections) return;
@@ -241,11 +187,11 @@ async function renderCollectionDetail(id) {
   const stickers = await runTask(() => api("/sticker"));
   if (!collection || !stickers) return;
   state.currentCollection = collection;
-  const available = stickers.filter((sticker) => sticker.status === "APROVADO");
+  const available = stickers;
   content.innerHTML = `
     <div class="page-heading"><div><button class="button button-quiet button-small" data-back-collections>← Coleções</button><p class="eyebrow" style="margin-top:14px">COLEÇÃO</p><h1>${escapeHTML(collection.nome)}</h1><p>${escapeHTML(collection.descricao)}</p></div></div>
-    <section class="form-card" style="margin-bottom:20px"><form id="add-collection-sticker-form" class="form-row"><label style="flex:1">Adicionar sticker aprovado<select name="sticker_id" required><option value="">Selecione</option>${available.map((s) => `<option value="${s.id}">${escapeHTML(s.nome)} · ${escapeHTML(s.categoria)}</option>`).join("")}</select></label><button class="button button-primary" type="submit">Adicionar</button></form></section>
-    ${collection.stickers.length ? `<div class="sticker-grid">${collection.stickers.map((sticker) => `${stickerCard(sticker)}<button class="button button-danger button-small" data-remove-collection-sticker="${sticker.id}">Remover</button>`).join("")}</div>` : emptyState("Coleção vazia", "Adicione stickers aprovados usando o seletor acima.")}
+    <section class="form-card" style="margin-bottom:20px"><form id="add-collection-sticker-form" class="form-row"><label style="flex:1">Adicionar sticker<select name="sticker_id" required><option value="">Selecione</option>${available.map((s) => `<option value="${s.id}">${escapeHTML(s.nome)} · ${escapeHTML(s.categoria)}</option>`).join("")}</select></label><button class="button button-primary" type="submit">Adicionar</button></form></section>
+    ${collection.stickers.length ? `<div class="sticker-grid">${collection.stickers.map((sticker) => `${stickerCard(sticker)}<button class="button button-danger button-small" data-remove-collection-sticker="${sticker.id}">Remover</button>`).join("")}</div>` : emptyState("Coleção vazia", "Adicione stickers usando o seletor acima.")}
   `;
 }
 
@@ -312,7 +258,7 @@ async function renderEditor() {
   const editable = mural.user_id === state.user.id;
   const stickers = await runTask(() => api("/sticker"));
   if (!stickers) return;
-  const approved = stickers.filter((sticker) => sticker.status === "APROVADO");
+  const approved = stickers;
   const selected = state.placements.find((item) => item.placement_id === state.selectedPlacementId);
   content.innerHTML = `
     <div class="page-heading"><div><button class="button button-quiet button-small" data-back-dashboard>← Voltar</button><p class="eyebrow" style="margin-top:14px">${editable ? "SEU MURAL" : "MURAL DA COMUNIDADE"}</p><h1>${escapeHTML(mural.titulo)}</h1><p>${escapeHTML(mural.descricao || "")}</p></div>
@@ -333,7 +279,7 @@ async function renderEditor() {
         </form></section>` : ""}
       </div>
       <aside class="editor-sidebar">
-        ${editable ? `<section class="sidebar-panel"><h3>Adicionar sticker</h3><div class="sidebar-list">${approved.length ? approved.map((sticker) => `<button class="sidebar-sticker" data-add-sticker="${sticker.id}"><img src="${escapeHTML(sticker.imagem)}" alt=""><span>${escapeHTML(sticker.nome)}</span><span>+</span></button>`).join("") : `<p class="form-hint">Não há stickers aprovados disponíveis.</p>`}</div></section>
+        ${editable ? `<section class="sidebar-panel"><h3>Adicionar sticker</h3><div class="sidebar-list">${approved.length ? approved.map((sticker) => `<button class="sidebar-sticker" data-add-sticker="${sticker.id}"><img src="${escapeHTML(sticker.imagem)}" alt=""><span>${escapeHTML(sticker.nome)}</span><span>+</span></button>`).join("") : `<p class="form-hint">Não há stickers disponíveis.</p>`}</div></section>
         <section class="sidebar-panel"><h3>Transformar seleção</h3>${selected ? `<form id="placement-form" class="stack-form"><div class="inspector-grid">
           <label>X (%)<input name="x" type="number" min="0" max="100" step="0.5" value="${selected.x}"></label>
           <label>Y (%)<input name="y" type="number" min="0" max="100" step="0.5" value="${selected.y}"></label>
@@ -451,7 +397,7 @@ content.addEventListener("submit", async (event) => {
   }
 
   if (form.id === "upload-sticker-form") {
-    const result = await runTask(() => uploadSticker(form), "Sticker enviado. Ele está pendente de moderação.");
+    const result = await runTask(() => uploadSticker(form), "Sticker adicionado à biblioteca.");
     if (result) { form.reset(); await renderLibrary(); }
   }
 
@@ -580,23 +526,6 @@ content.addEventListener("click", async (event) => {
     const result = await runTask(() => api(`/sticker/${button.dataset.deleteSticker}`, { method: "DELETE" }), "Sticker removido da biblioteca.");
     if (result) renderLibrary();
   }
-  if (button.dataset.checkModeration) {
-    const result = await runTask(() => api(`/sticker/${button.dataset.checkModeration}/moderation`));
-    if (result) message(`Moderação: ${result.status}. ${result.reason || "Sem justificativa registrada."}`);
-  }
-});
-
-document.querySelectorAll("[data-view]").forEach((button) => {
-  button.addEventListener("click", () => setView(button.dataset.view));
-});
-
-document.querySelectorAll("[data-auth-tab]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const isLogin = button.dataset.authTab === "login";
-    document.querySelectorAll("[data-auth-tab]").forEach((item) => item.classList.toggle("active", item === button));
-    $("#login-form").hidden = !isLogin;
-    $("#register-form").hidden = isLogin;
-  });
 });
 
 $("#login-form").addEventListener("submit", async (event) => {

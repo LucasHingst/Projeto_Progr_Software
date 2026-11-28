@@ -34,14 +34,12 @@ import {
   getMural,
   getPublicUser,
   getSticker,
-  getStickerModerationStatus,
   listCollections,
   listMurals,
   listSavedMurals,
   listStickers,
   listUserMurals,
   listUsersForDevelopment,
-  moderateStickerAsAdmin,
   removeMuralSticker,
   removeStickerFromCollection,
   replaceUser,
@@ -76,11 +74,6 @@ if (isProduction) {
   try { parsedOrigin = new URL(configuredOrigin); } catch { throw new Error("APP_ORIGIN deve ser uma origem HTTPS válida."); }
   if (parsedOrigin.protocol !== "https:" || parsedOrigin.origin !== configuredOrigin) {
     throw new Error("APP_ORIGIN em produção deve ser HTTPS e conter somente a origem, sem caminho.");
-  }
-  if (process.env.MODERATION_API_URL) {
-    let moderationUrl: URL;
-    try { moderationUrl = new URL(process.env.MODERATION_API_URL); } catch { throw new Error("MODERATION_API_URL inválida."); }
-    if (moderationUrl.protocol !== "https:") throw new Error("MODERATION_API_URL deve usar HTTPS em produção.");
   }
 }
 
@@ -124,12 +117,6 @@ function hasTrustedOrigin(req: Request): boolean {
 async function authenticatedUser(req: Request) {
   const user = await requireAuth(req);
   if (userIsResponse(user)) throw new HttpError("Autenticação necessária.", 401);
-  return user;
-}
-
-async function requireAdminUser(req: Request) {
-  const user = await authenticatedUser(req);
-  if (user.role !== "ADMIN") throw new HttpError("Permissão administrativa necessária.", 403);
   return user;
 }
 
@@ -299,12 +286,6 @@ async function handleRequest(req: Request): Promise<Response> {
     return successResponse(await createSticker(user.id, await jsonBody(req)), 201);
   }
 
-  const moderationStatusMatch = /^\/sticker\/([^/]+)\/moderation$/.exec(path);
-  if (moderationStatusMatch && method === "GET") {
-    const user = await authenticatedUser(req);
-    return successResponse(getStickerModerationStatus(pathId(moderationStatusMatch[1]), user.id));
-  }
-
   const stickerMatch = /^\/sticker\/([^/]+)$/.exec(path);
   if (stickerMatch) {
     const id = pathId(stickerMatch[1]);
@@ -429,23 +410,6 @@ async function handleRequest(req: Request): Promise<Response> {
       deleteCollection(id, user.id);
       return successResponse({ message: "Coleção excluída." });
     }
-  }
-
-  // Revisão administrativa baseada em role persistida e sessão validada no servidor.
-  const adminReviewMatch = /^\/admin\/moderation\/([^/]+)\/decision$/.exec(path);
-  if (adminReviewMatch && method === "POST") {
-    const admin = await requireAdminUser(req);
-    const clientIp = requestIpForRequest.get(req) ?? "unknown";
-    enforceRateLimit(`admin:${clientIp}:${admin.id}`, 10, 10 * 60 * 1000);
-    const requestId = pathId(adminReviewMatch[1]);
-    const body = await jsonBody(req);
-    const decision = typeof body.decision === "string" ? body.decision.trim().toUpperCase() : "";
-    if (body.reason !== undefined && typeof body.reason !== "string") throw new HttpError("A justificativa deve ser um texto.");
-    const reason = typeof body.reason === "string" ? body.reason.trim() : "Revisão administrativa";
-    if (!Number.isSafeInteger(requestId) || !["APPROVE", "REJECT"].includes(decision) || reason.length > 500) {
-      throw new HttpError("Decisão, justificativa ou identificador de revisão inválido.");
-    }
-    return successResponse(moderateStickerAsAdmin(requestId, decision, reason));
   }
 
   return notFound();

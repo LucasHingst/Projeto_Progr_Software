@@ -33,7 +33,7 @@ async function checkConnection() {
 async function refreshSession() {
   const result = await request("/auth/me");
   const user = result.ok ? result.payload?.data?.user : null;
-  sessionStatus.textContent = user ? `Sessão ativa: @${user.username}` : "Nenhuma sessão ativa. Entre ou cadastre uma conta para enviar stickers.";
+  sessionStatus.textContent = user ? `Sessão ativa: @${user.username}` : "Nenhuma sessão ativa. Entre ou cadastre uma conta para adicionar stickers.";
 }
 
 async function fileAsDataUrl(file) {
@@ -48,8 +48,6 @@ async function fileAsDataUrl(file) {
 function updateCounters() {
   document.querySelector("#userCount").textContent = String(users.length || 0);
   document.querySelector("#stickerCount").textContent = String(stickers.length || 0);
-  document.querySelector("#approvedCount").textContent = String(stickers.filter((item) => item.status === "APROVADO").length);
-  document.querySelector("#pendingCount").textContent = String(stickers.filter((item) => item.status !== "APROVADO").length);
 }
 
 function renderDataList(target, items, searchValue, kind) {
@@ -72,7 +70,7 @@ function renderDataList(target, items, searchValue, kind) {
     const primary = document.createElement("strong");
     const secondary = document.createElement("small");
     primary.textContent = kind === "user" ? `@${item.username}` : item.nome;
-    secondary.textContent = kind === "user" ? `ID ${item.id}` : `${item.categoria} · ${item.status || "APROVADO"}`;
+    secondary.textContent = kind === "user" ? `ID ${item.id}` : `${item.categoria}`;
     row.append(primary, secondary);
     target.append(row);
   }
