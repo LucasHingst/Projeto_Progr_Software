@@ -134,39 +134,25 @@ test("fluxos principais, autorização, privacidade, stickers e interações", a
   });
   expect(createdSticker.response.status).toBe(201);
   const stickerId = createdSticker.payload.data.sticker.id as number;
-  expect(createdSticker.payload.data.sticker.status).toBe("PENDENTE");
+  expect(createdSticker.payload.data.sticker.status).toBe("APROVADO");
 
-  const pendingPlacement = await request(`/mural/${muralId}/stickers`, {
+  const directPlacement = await request(`/mural/${muralId}/stickers`, {
     method: "POST", cookie: cookieA,
     body: { sticker_id: stickerId, x: 12, y: 15, width: 20, height: 20 }
   });
-  expect(pendingPlacement.response.status).toBe(409);
-
-  const attemptToChangeModeration = await request(`/sticker/${stickerId}`, {
-    method: "PATCH", cookie: cookieA, body: { status: "APROVADO" }
+  expect(directPlacement.response.status).toBe(201);
+  const removeDirectPlacement = await request(`/mural/${muralId}/stickers/${directPlacement.payload.data.placement_id}`, {
+    method: "DELETE", cookie: cookieA
   });
-  expect(attemptToChangeModeration.response.status).toBe(400);
+  expect(removeDirectPlacement.response.status).toBe(200);
 
-  const publicLibraryBeforeApproval = await request("/sticker");
-  expect(publicLibraryBeforeApproval.payload.data.some((item: { id: number }) => item.id === stickerId)).toBe(false);
+  const publicLibrary = await request("/sticker");
+  expect(publicLibrary.payload.data.some((item: { id: number }) => item.id === stickerId)).toBe(true);
 
-  const legacyAdminHeader = await request(`/admin/moderation/${createdSticker.payload.data.moderationRequestId}/decision`, { method: "POST", headers: { "x-admin-token": "anything" }, body: { decision: "APPROVE" } });
-  expect(legacyAdminHeader.response.status).toBe(401);
-
-  const invalidAdminDecision = await request(`/admin/moderation/${createdSticker.payload.data.moderationRequestId}/decision`, {
-    method: "POST", cookie: cookieA, body: { decision: "REVIEW" }
+  const removedModerationRoute = await request("/admin/moderation/1/decision", {
+    method: "POST", cookie: cookieA, body: { decision: "APPROVE" }
   });
-  expect(invalidAdminDecision.response.status).toBe(400);
-  const oversizedAdminReason = await request(`/admin/moderation/${createdSticker.payload.data.moderationRequestId}/decision`, {
-    method: "POST", cookie: cookieA, body: { decision: "APPROVE", reason: "x".repeat(501) }
-  });
-  expect(oversizedAdminReason.response.status).toBe(400);
-
-  const approve = await request(`/admin/moderation/${createdSticker.payload.data.moderationRequestId}/decision`, {
-    method: "POST", cookie: cookieA,
-    body: { decision: "APPROVE", reason: "Aprovação controlada de teste." }
-  });
-  expect(approve.response.status).toBe(200);
+  expect(removedModerationRoute.response.status).toBe(404);
 
   const addPlacement = await request(`/mural/${muralId}/stickers`, {
     method: "POST", cookie: cookieA,
