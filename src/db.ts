@@ -131,7 +131,6 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_murals_owner ON murals(user_id);
   CREATE INDEX IF NOT EXISTS idx_murals_public ON murals(is_public, created_at);
   CREATE INDEX IF NOT EXISTS idx_mural_stickers_mural ON mural_stickers(mural_id);
-  CREATE INDEX IF NOT EXISTS idx_stickers_status ON stickers(status, deleted_at);
   CREATE INDEX IF NOT EXISTS idx_stickers_category ON stickers(categoria);
   CREATE INDEX IF NOT EXISTS idx_stickers_uploader ON stickers(uploader_id);
   CREATE INDEX IF NOT EXISTS idx_mural_stickers_sticker ON mural_stickers(sticker_id);
@@ -139,19 +138,6 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_collections_owner ON collections(user_id);
   CREATE INDEX IF NOT EXISTS idx_mural_interactions_mural ON mural_interactions(mural_id, type);
 
-  CREATE TRIGGER IF NOT EXISTS trg_stickers_status_insert
-  BEFORE INSERT ON stickers
-  WHEN NEW.status NOT IN ('PENDENTE', 'APROVADO', 'REJEITADO')
-  BEGIN
-    SELECT RAISE(ABORT, 'Status de sticker inválido');
-  END;
-
-  CREATE TRIGGER IF NOT EXISTS trg_stickers_status_update
-  BEFORE UPDATE OF status ON stickers
-  WHEN NEW.status NOT IN ('PENDENTE', 'APROVADO', 'REJEITADO')
-  BEGIN
-    SELECT RAISE(ABORT, 'Status de sticker inválido');
-  END;
 `);
 
 // A aplicação normaliza emails novos. Este índice também protege logins/cadastros
