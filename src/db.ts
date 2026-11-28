@@ -55,7 +55,6 @@ addColumnIfMissing("users", "created_at", "TEXT");
 addColumnIfMissing("users", "updated_at", "TEXT");
 addColumnIfMissing("users", "role", "TEXT NOT NULL DEFAULT 'USER' CHECK (role IN ('USER', 'ADMIN'))");
 addColumnIfMissing("stickers", "uploader_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL");
-addColumnIfMissing("stickers", "status", "TEXT NOT NULL DEFAULT 'APROVADO'");
 addColumnIfMissing("stickers", "created_at", "TEXT");
 addColumnIfMissing("stickers", "updated_at", "TEXT");
 addColumnIfMissing("stickers", "deleted_at", "TEXT");
@@ -64,8 +63,7 @@ db.exec(`
   UPDATE users SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP),
                     updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
   UPDATE stickers SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP),
-                       updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP),
-                       status = 'APROVADO';
+                       updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
 
   CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
