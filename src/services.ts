@@ -126,7 +126,7 @@ export function deleteUser(id: number): void {
   if (result.changes === 0) throw new HttpError("Usuário não encontrado.", 404);
 }
 
-function stickerIsVisible(row: { status: string; uploader_id: number | null; deleted_at: string | null }, viewerId: number | null): boolean {
+function stickerIsVisible(row: { deleted_at: string | null }): boolean {
   return row.deleted_at === null;
 }
 
@@ -151,7 +151,7 @@ export function listStickers(viewerId: number | null, query: URLSearchParams) {
   }
 
   return db.query(`
-    SELECT id, uploader_id, nome, imagem, categoria, status, created_at, updated_at
+    SELECT id, uploader_id, nome, imagem, categoria, created_at, updated_at
     FROM stickers WHERE ${conditions.join(" AND ")} ORDER BY id DESC LIMIT 200
   `).all(...values);
 }
@@ -163,20 +163,20 @@ export async function createSticker(userId: number, data: JsonObject) {
   const storedImage = await storeStickerImage(data.imagemData);
   if (!storedImage) throw new HttpError("Envie uma imagem PNG, JPG ou WEBP válida, de até 2 MB.");
   const result = db.query(`
-    INSERT INTO stickers (uploader_id, nome, imagem, categoria, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'APROVADO', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    INSERT INTO stickers (uploader_id, nome, imagem, categoria, created_at, updated_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
   `).run(userId, nome, storedImage.path, categoria);
   const id = Number(result.lastInsertRowid);
-  return { sticker: db.query("SELECT id, uploader_id, nome, imagem, categoria, status, created_at FROM stickers WHERE id = ?").get(id) };
+  return { sticker: db.query("SELECT id, uploader_id, nome, imagem, categoria, created_at FROM stickers WHERE id = ?").get(id) };
 }
 
 export function getSticker(id: number, viewerId: number | null) {
   const sticker = db.query(`
-    SELECT id, uploader_id, nome, imagem, categoria, status, created_at, updated_at, deleted_at
+    SELECT id, uploader_id, nome, imagem, categoria, created_at, updated_at, deleted_at
     FROM stickers WHERE id = ?
   `).get(id) as {
     id: number; uploader_id: number | null; nome: string; imagem: string; categoria: string;
-    status: string; created_at: string; updated_at: string; deleted_at: string | null;
+    created_at: string; updated_at: string; deleted_at: string | null;
   } | null;
   if (!sticker || !stickerIsVisible(sticker, viewerId)) return null;
   const { deleted_at: _deletedAt, ...safeSticker } = sticker;
@@ -514,7 +514,7 @@ export function createCollection(userId: number, data: JsonObject) {
 export function getCollection(id: number, userId: number) {
   const collection = requireCollectionOwner(id, userId);
   const stickers = db.query(`
-    SELECT s.id, s.nome, s.imagem, s.categoria, s.status, cs.added_at
+    SELECT s.id, s.nome, s.imagem, s.categoria, cs.added_at
     FROM collection_stickers cs JOIN stickers s ON s.id = cs.sticker_id
     WHERE cs.collection_id = ? AND s.deleted_at IS NULL
     ORDER BY cs.added_at DESC
