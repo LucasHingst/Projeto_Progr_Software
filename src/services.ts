@@ -178,7 +178,7 @@ export function getSticker(id: number, viewerId: number | null) {
     id: number; uploader_id: number | null; nome: string; imagem: string; categoria: string;
     created_at: string; updated_at: string; deleted_at: string | null;
   } | null;
-  if (!sticker || !stickerIsVisible(sticker, viewerId)) return null;
+  if (!sticker || !stickerIsVisible(sticker)) return null;
   const { deleted_at: _deletedAt, ...safeSticker } = sticker;
   return safeSticker;
 }
