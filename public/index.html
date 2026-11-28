@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ef">
+  <title>Sticker Mural</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Sticker Mural início">
+        <span class="brand-mark">✳</span>
+        <span>sticker<span class="brand-light">mural</span></span>
+      </a>
+      <div class="topbar-right">
+        <span id="user-label" class="user-label"></span>
+        <button id="logout-button" class="button button-quiet" type="button" hidden>Sair</button>
+      </div>
+    </header>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section id="auth-panel" class="auth-layout">
+      <div class="auth-intro">
+        <p class="eyebrow">SEU ESPAÇO, SUAS REFERÊNCIAS</p>
+        <h1>Um mural para organizar seu universo visual.</h1>
+        <p>Monte composições com stickers, salve referências e descubra os murais da comunidade.</p>
+        <div class="preview-art" aria-hidden="true">
+          <span class="art-sticker art-one">✿</span>
+          <span class="art-sticker art-two">✦</span>
+          <span class="art-sticker art-three">☁</span>
+          <span class="art-sticker art-four">♡</span>
+          <span class="art-note">collect what inspires you</span>
+        </div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-auth-tab="login" type="button">Entrar</button>
+          <button class="auth-tab" data-auth-tab="register" type="button">Criar conta</button>
+        </div>
+        <form id="login-form" class="stack-form">
+          <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Senha<input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+          <button class="button button-primary" type="submit">Entrar na minha conta</button>
+        </form>
+        <form id="register-form" class="stack-form" hidden>
+          <label>Nome de usuário<input name="username" autocomplete="username" required maxlength="40"></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <label>Senha<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+          <button class="button button-primary" type="submit">Criar conta</button>
+          <p class="form-hint">Use uma senha de pelo menos 8 caracteres.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="app-panel" hidden>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <button data-view="dashboard" class="nav-item active" type="button">Meus murais</button>
+        <button data-view="explore" class="nav-item" type="button">Explorar</button>
+        <button data-view="library" class="nav-item" type="button">Stickers</button>
+        <button data-view="collections" class="nav-item" type="button">Coleções</button>
+        <button data-view="saved" class="nav-item" type="button">Salvos</button>
+        <button data-view="profile" class="nav-item" type="button">Perfil</button>
+      </nav>
+      <main id="content" class="content" tabindex="-1"></main>
+    </section>
+
+    <footer class="site-footer">Sticker Mural · projeto em desenvolvimento</footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de teste | Sticker Mural</title>
+  <link rel="stylesheet" href="/teste.css">
+  <script src="/teste.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <p class="eyebrow">STICKER MURAL</p>
+      <h1>Painel de desenvolvimento</h1>
+      <p class="subtitle">Ferramenta auxiliar para testar a API. A aplicação principal fica na página inicial.</p>
+      <div id="status" class="status">Verificando servidor...</div>
+    </header>
+
+    <section class="panel">
+      <h2>Autenticação de teste</h2>
+      <form id="authForm">
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>Senha<input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+        <div class="actions"><button type="submit">Entrar</button><button id="logout" class="secondary" type="button">Sair</button></div>
+      </form>
+      <p id="sessionStatus" class="subtitle">Nenhuma sessão confirmada.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Consultar dados</h2>
+      <div class="actions">
+        <button id="loadUsers" type="button">Carregar usuários (desenvolvimento)</button>
+        <button id="loadStickers" type="button">Carregar stickers</button>
+      </div>
+      <div id="counters" class="counter-grid" aria-live="polite">
+        <div><strong id="userCount">—</strong><span>usuários</span></div>
+        <div><strong id="stickerCount">—</strong><span>stickers</span></div>
+        <div><strong id="approvedCount">—</strong><span>aprovados</span></div>
+        <div><strong id="pendingCount">—</strong><span>pendentes/rejeitados</span></div>
+      </div>
+      <div class="data-columns">
+        <div>
+          <label>Pesquisar usuários<input id="searchUsers" type="search" placeholder="Nome ou email"></label>
+          <div id="userList" class="data-list"><p class="subtitle">Carregue os usuários para visualizar.</p></div>
+        </div>
+        <div>
+          <label>Pesquisar stickers<input id="searchStickers" type="search" placeholder="Nome ou categoria"></label>
+          <div id="stickerList" class="data-list"><p class="subtitle">Carregue os stickers para visualizar.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Cadastrar usuário</h2>
+      <form id="userForm">
+        <label>Nome de usuário<input name="username" required maxlength="40" placeholder="ex.: lucas"></label>
+        <label>E-mail<input name="email" type="email" required placeholder="voce@email.com"></label>
+        <label>Senha<input name="password" type="password" required minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres"></label>
+        <button type="submit">Cadastrar e iniciar sessão</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Enviar sticker para moderação</h2>
+      <form id="stickerForm">
+        <label>Nome<input name="nome" required maxlength="80" placeholder="ex.: Gato"></label>
+        <label>Categoria<input name="categoria" required maxlength="50" placeholder="ex.: Animais"></label>
+        <label>Imagem PNG, JPG ou WEBP (máximo 2 MB)<input name="imagem" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+        <button type="submit">Enviar sticker</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="result-heading"><h2>Resposta da API</h2><button id="clear" class="secondary" type="button">Limpar</button></div>
+      <pre id="output">Os resultados aparecerão aqui.</pre>
+    </section>
+    <footer>Ambiente local de desenvolvimento. Não reutilize senhas pessoais.</footer>
+  </main>
+</body>
+</html>
