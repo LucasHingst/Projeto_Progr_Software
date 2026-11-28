@@ -191,8 +191,8 @@ test("fluxos principais, autorização, privacidade, stickers e interações", a
   let cookieB = cookieFrom(registerB.response);
   const userRoleEscalation = await request(`/user/${registerB.payload.data.user.id}`, { method: "PATCH", cookie: cookieB, body: { role: "ADMIN" } });
   expect(userRoleEscalation.response.status).toBe(400);
-  const deniedAdmin = await request(`/admin/moderation/${createdSticker.payload.data.moderationRequestId}/decision`, { method: "POST", cookie: cookieB, body: { decision: "APPROVE" } });
-  expect(deniedAdmin.response.status).toBe(403);
+  const moderationRouteIsGone = await request("/admin/moderation/1/decision", { method: "POST", cookie: cookieB, body: { decision: "APPROVE" } });
+  expect(moderationRouteIsGone.response.status).toBe(404);
   const oldCookieB = cookieB;
 
   const loginB = await request("/auth/login", {
