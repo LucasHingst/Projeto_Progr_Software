@@ -65,7 +65,7 @@ db.exec(`
                     updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
   UPDATE stickers SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP),
                        updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP),
-                       status = COALESCE(status, 'APROVADO');
+                       status = 'APROVADO';
 
   CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,16 +126,6 @@ db.exec(`
     UNIQUE(user_id, mural_id, type)
   );
 
-  CREATE TABLE IF NOT EXISTS sticker_moderation_requests (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    sticker_id INTEGER NOT NULL REFERENCES stickers(id) ON DELETE CASCADE,
-    status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'REVIEW', 'ERROR')),
-    ai_result TEXT,
-    reason TEXT,
-    reviewed_at TEXT,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
   CREATE INDEX IF NOT EXISTS idx_sessions_expiration ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_murals_owner ON murals(user_id);
@@ -148,7 +138,6 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_collection_stickers_sticker ON collection_stickers(sticker_id);
   CREATE INDEX IF NOT EXISTS idx_collections_owner ON collections(user_id);
   CREATE INDEX IF NOT EXISTS idx_mural_interactions_mural ON mural_interactions(mural_id, type);
-  CREATE INDEX IF NOT EXISTS idx_moderation_sticker ON sticker_moderation_requests(sticker_id);
 
   CREATE TRIGGER IF NOT EXISTS trg_stickers_status_insert
   BEFORE INSERT ON stickers
