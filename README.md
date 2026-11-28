@@ -90,7 +90,7 @@ O banco `database.sqlite` é criado automaticamente. É possível definir `STICK
 
 ### Compatibilidade com bancos antigos
 
-A coluna antiga `stickers.status` pode permanecer no SQLite para compatibilidade, mas não controla mais a visibilidade ou o uso dos stickers. Na inicialização, os stickers existentes são normalizados como disponíveis. A tabela histórica `sticker_moderation_requests`, se já existir, não é consultada nem modificada; ela não é criada em bancos novos.
+Bancos antigos podem manter colunas ou tabelas da versão anterior relacionadas à moderação. A aplicação atual não consulta nem depende desses dados, e as migrações não apagam registros existentes.
 
 ## Arquivos relevantes
 
