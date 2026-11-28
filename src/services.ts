@@ -1,6 +1,6 @@
 import { db, inTransaction } from "./db";
 import { isUniqueError, type JsonObject, text, validEmail, finiteNumber, type SafeUser } from "./http";
-import { storeStickerImage, submitStickerForModeration } from "./media";
+import { storeStickerImage } from "./media";
 
 export class HttpError extends Error {
   constructor(message: string, public status = 400) {
@@ -127,7 +127,7 @@ export function deleteUser(id: number): void {
 }
 
 function stickerIsVisible(row: { status: string; uploader_id: number | null; deleted_at: string | null }, viewerId: number | null): boolean {
-  return row.deleted_at === null && (row.status === "APROVADO" || row.uploader_id === viewerId);
+  return row.deleted_at === null;
 }
 
 export function listStickers(viewerId: number | null, query: URLSearchParams) {
@@ -140,11 +140,6 @@ export function listStickers(viewerId: number | null, query: URLSearchParams) {
   if (mine) {
     conditions.push("uploader_id = ?");
     values.push(viewerId!);
-  } else if (viewerId !== null) {
-    conditions.push("(status = 'APROVADO' OR uploader_id = ?)");
-    values.push(viewerId);
-  } else {
-    conditions.push("status = 'APROVADO'");
   }
   if (category) {
     conditions.push("categoria = ?");
@@ -162,33 +157,17 @@ export function listStickers(viewerId: number | null, query: URLSearchParams) {
 }
 
 
-function assertModerationRateLimit(userId: number): void {
-  const recentRequests = db.query(`
-    SELECT COUNT(*) AS total
-    FROM sticker_moderation_requests r
-    JOIN stickers s ON s.id = r.sticker_id
-    WHERE s.uploader_id = ? AND r.created_at >= datetime('now', '-1 day')
-  `).get(userId) as { total: number };
-  if (recentRequests.total >= 10) throw new HttpError("Limite diário de 10 análises de sticker atingido.", 429);
-}
-
 export async function createSticker(userId: number, data: JsonObject) {
   const nome = requireText(data.nome, "Nome do sticker", 80);
   const categoria = requireText(data.categoria, "Categoria", 50);
-  assertModerationRateLimit(userId);
   const storedImage = await storeStickerImage(data.imagemData);
   if (!storedImage) throw new HttpError("Envie uma imagem PNG, JPG ou WEBP válida, de até 2 MB.");
-
   const result = db.query(`
     INSERT INTO stickers (uploader_id, nome, imagem, categoria, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 'PENDENTE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    VALUES (?, ?, ?, ?, 'APROVADO', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
   `).run(userId, nome, storedImage.path, categoria);
   const id = Number(result.lastInsertRowid);
-  const moderationRequestId = submitStickerForModeration(id);
-  return {
-    sticker: db.query("SELECT id, uploader_id, nome, imagem, categoria, status, created_at FROM stickers WHERE id = ?").get(id),
-    moderationRequestId
-  };
+  return { sticker: db.query("SELECT id, uploader_id, nome, imagem, categoria, status, created_at FROM stickers WHERE id = ?").get(id) };
 }
 
 export function getSticker(id: number, viewerId: number | null) {
@@ -220,22 +199,17 @@ export async function updateSticker(id: number, userId: number, data: JsonObject
     fields.push("categoria = ?");
     values.push(requireText(data.categoria, "Categoria", 50));
   }
-  let needsModeration = false;
   if (data.imagemData !== undefined) {
-    assertModerationRateLimit(userId);
     const storedImage = await storeStickerImage(data.imagemData);
     if (!storedImage) throw new HttpError("Envie uma imagem PNG, JPG ou WEBP válida, de até 2 MB.");
-    fields.push("imagem = ?", "status = 'PENDENTE'");
+    fields.push("imagem = ?");
     values.push(storedImage.path);
-    needsModeration = true;
   }
   if (fields.length === 0) throw new HttpError("Informe nome, categoria ou uma nova imagem.");
   fields.push("updated_at = CURRENT_TIMESTAMP");
   values.push(id);
   db.query(`UPDATE stickers SET ${fields.join(", ")} WHERE id = ?`).run(...values);
-  let moderationRequestId: number | null = null;
-  if (needsModeration) moderationRequestId = submitStickerForModeration(id);
-  return { sticker: db.query("SELECT id, uploader_id, nome, imagem, categoria, status, updated_at FROM stickers WHERE id = ?").get(id), moderationRequestId };
+  return db.query("SELECT id, uploader_id, nome, imagem, categoria, updated_at FROM stickers WHERE id = ?").get(id);
 }
 
 export function deleteSticker(id: number, userId: number): void {
@@ -412,8 +386,8 @@ export function addStickerToMural(muralId: number, userId: number, data: JsonObj
   requireMuralOwner(muralId, userId);
   const stickerId = Number(data.sticker_id);
   if (!Number.isSafeInteger(stickerId) || stickerId <= 0) throw new HttpError("sticker_id inválido.");
-  const sticker = db.query("SELECT id FROM stickers WHERE id = ? AND status = 'APROVADO' AND deleted_at IS NULL").get(stickerId);
-  if (!sticker) throw new HttpError("Somente stickers aprovados e disponíveis podem ser adicionados.", 409);
+  const sticker = db.query("SELECT id FROM stickers WHERE id = ? AND deleted_at IS NULL").get(stickerId);
+  if (!sticker) throw new HttpError("Sticker não encontrado ou indisponível.", 404);
   const x = data.x === undefined ? 10 : finiteNumber(data.x);
   const y = data.y === undefined ? 10 : finiteNumber(data.y);
   const width = data.width === undefined ? 16 : finiteNumber(data.width);
@@ -446,7 +420,7 @@ export function listMuralStickers(muralId: number, viewerId: number | null) {
     JOIN murals m ON m.id = ms.mural_id
     WHERE ms.mural_id = ?
       AND s.deleted_at IS NULL
-      AND (m.user_id = ? OR s.status = 'APROVADO')
+      AND (m.user_id = ? OR m.is_public = 1)
     ORDER BY ms.z_index ASC, ms.id ASC
   `).all(muralId, viewerId ?? 0);
 }
@@ -542,7 +516,7 @@ export function getCollection(id: number, userId: number) {
   const stickers = db.query(`
     SELECT s.id, s.nome, s.imagem, s.categoria, s.status, cs.added_at
     FROM collection_stickers cs JOIN stickers s ON s.id = cs.sticker_id
-    WHERE cs.collection_id = ? AND s.deleted_at IS NULL AND s.status = 'APROVADO'
+    WHERE cs.collection_id = ? AND s.deleted_at IS NULL
     ORDER BY cs.added_at DESC
   `).all(id);
   return { ...collection, stickers };
@@ -581,8 +555,8 @@ export function deleteCollection(id: number, userId: number): void {
 
 export function addStickerToCollection(collectionId: number, stickerId: number, userId: number): void {
   requireCollectionOwner(collectionId, userId);
-  const sticker = db.query("SELECT id FROM stickers WHERE id = ? AND status = 'APROVADO' AND deleted_at IS NULL").get(stickerId);
-  if (!sticker) throw new HttpError("Somente stickers aprovados podem entrar em coleções.", 409);
+  const sticker = db.query("SELECT id FROM stickers WHERE id = ? AND deleted_at IS NULL").get(stickerId);
+  if (!sticker) throw new HttpError("Sticker não encontrado ou indisponível.", 404);
   try {
     db.query("INSERT INTO collection_stickers (collection_id, sticker_id) VALUES (?, ?)").run(collectionId, stickerId);
   } catch (error) {
@@ -625,31 +599,3 @@ export function listSavedMurals(userId: number) {
   `).all(userId);
 }
 
-export function moderateStickerAsAdmin(requestId: number, decision: string, reason: string) {
-  if (!Number.isSafeInteger(requestId) || requestId <= 0) throw new HttpError("ID de solicitação inválido.");
-  if (decision !== "APPROVE" && decision !== "REJECT") throw new HttpError("Decisão deve ser APPROVE ou REJECT.");
-  const request = db.query("SELECT id, sticker_id, status FROM sticker_moderation_requests WHERE id = ?").get(requestId) as { id: number; sticker_id: number; status: string } | null;
-  if (!request) throw new HttpError("Solicitação de moderação não encontrada.", 404);
-  if (!["PENDING", "REVIEW", "ERROR"].includes(request.status)) {
-    throw new HttpError("Esta solicitação já recebeu uma decisão final.", 409);
-  }
-  const stickerStatus = decision === "APPROVE" ? "APROVADO" : "REJEITADO";
-  const requestStatus = decision === "APPROVE" ? "APPROVED" : "REJECTED";
-  inTransaction(() => {
-    db.query(`UPDATE sticker_moderation_requests
-              SET status = ?, reason = ?, reviewed_at = CURRENT_TIMESTAMP
-              WHERE id = ?`).run(requestStatus, reason.slice(0, 500), requestId);
-    db.query("UPDATE stickers SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-      .run(stickerStatus, request.sticker_id);
-  });
-  return { requestId, stickerId: request.sticker_id, status: stickerStatus };
-}
-
-export function getStickerModerationStatus(stickerId: number, userId: number) {
-  const sticker = db.query("SELECT id FROM stickers WHERE id = ? AND uploader_id = ? AND deleted_at IS NULL").get(stickerId, userId);
-  if (!sticker) throw new HttpError("Sticker não encontrado.", 404);
-  return db.query(`
-    SELECT id, status, ai_result, reason, created_at, reviewed_at
-    FROM sticker_moderation_requests WHERE sticker_id = ? ORDER BY id DESC LIMIT 1
-  `).get(stickerId);
-}
