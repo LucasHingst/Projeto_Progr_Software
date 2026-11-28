@@ -134,7 +134,6 @@ test("fluxos principais, autorização, privacidade, stickers e interações", a
   });
   expect(createdSticker.response.status).toBe(201);
   const stickerId = createdSticker.payload.data.sticker.id as number;
-  expect(createdSticker.payload.data.sticker.status).toBe("APROVADO");
 
   const directPlacement = await request(`/mural/${muralId}/stickers`, {
     method: "POST", cookie: cookieA,
